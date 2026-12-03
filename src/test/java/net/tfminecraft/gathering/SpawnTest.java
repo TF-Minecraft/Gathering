@@ -43,7 +43,7 @@ class SpawnTest extends GatheringTestSupport {
   static SpotTypeLoader.SpotTypeDefinition rules(
       String id, Material block, Integer altMin, Set<Biome> biomes, Set<Integer> provinces) {
     return new SpotTypeLoader.SpotTypeDefinition(
-        id, biomes, altMin, null, block, null, 1, provinces, List.of());
+        id, biomes, altMin, null, block == null ? null : Set.of(block), null, 1, provinces, List.of());
   }
 
   World columnWorld(Map<Integer, Material> materials, int minY, int maxY) {
