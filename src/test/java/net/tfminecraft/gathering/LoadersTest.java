@@ -226,7 +226,7 @@ class LoadersTest extends GatheringTestSupport {
     assertEquals(Set.of(Biome.PLAINS, Biome.DESERT), herb.biomes);
     assertEquals(10, herb.altitudeMin);
     assertEquals(90, herb.altitudeMax);
-    assertEquals(Material.STONE, herb.spawnBlock);
+    assertEquals(Set.of(Material.STONE), herb.spawnBlocks);
     assertEquals(Material.DIRT, herb.particleDust);
     assertEquals(4, herb.spawnWeight);
     assertEquals(Set.of(12, 47, 9), herb.provinces);
@@ -239,7 +239,8 @@ class LoadersTest extends GatheringTestSupport {
     assertEquals(1, herb.categories.get(2).dropsMax);
     assertThrows(UnsupportedOperationException.class, () -> herb.categories.clear());
     var bad = SpotTypeLoader.getByString("bad");
-    assertNull(bad.spawnBlock);
+    assertEquals(Set.of(), bad.spawnBlocks);
+    assertFalse(bad.acceptsSpawnBlock(Material.STONE));
     assertNull(bad.particleDust);
     assertEquals(0, bad.spawnWeight);
     assertEquals(Set.of(), bad.provinces);
@@ -249,8 +250,10 @@ class LoadersTest extends GatheringTestSupport {
     loader.load(
         yaml(
                 "biome-inputs.yml",
-                "missing: {}\nempty:\n  biome: []\n  provinces: []\nnulls:\n  biome: [null, plains]\n"
-                    + "single:\n  provinces: 5\n")
+                "missing: {}\nempty:\n  biome: []\n  provinces: []\n  spawn-block: []\n"
+                    + "nulls:\n  biome: [null, plains]\n  spawn-block: [null, '', ' ']\n"
+                    + "single:\n  provinces: 5\n"
+                    + "blocks:\n  spawn-block: [grass_block, ' PODZOL ', nope, GRASS_BLOCK]\n")
             .toFile());
     assertEquals(Set.of(), SpotTypeLoader.getByString("missing").biomes);
     assertEquals(Set.of(), SpotTypeLoader.getByString("empty").biomes);
@@ -259,6 +262,14 @@ class LoadersTest extends GatheringTestSupport {
     assertNull(SpotTypeLoader.getByString("missing").provinces);
     assertNull(SpotTypeLoader.getByString("empty").provinces);
     assertEquals(Set.of(5), SpotTypeLoader.getByString("single").provinces);
+    assertNull(SpotTypeLoader.getByString("missing").spawnBlocks);
+    assertNull(SpotTypeLoader.getByString("empty").spawnBlocks);
+    assertNull(SpotTypeLoader.getByString("nulls").spawnBlocks);
+    var blocks = SpotTypeLoader.getByString("blocks");
+    assertEquals(Set.of(Material.GRASS_BLOCK, Material.PODZOL), blocks.spawnBlocks);
+    assertTrue(blocks.acceptsSpawnBlock(Material.PODZOL));
+    assertFalse(blocks.acceptsSpawnBlock(Material.DIRT));
+    assertThrows(UnsupportedOperationException.class, () -> blocks.spawnBlocks.clear());
     loader.load(temp.resolve("missing.yml").toFile());
     assertTrue(SpotTypeLoader.all().isEmpty());
     loader.load(yaml("badtypes.yml", "key: [unterminated").toFile());

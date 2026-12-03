@@ -52,7 +52,11 @@ public class SpotTypeLoader {
         public final Set<Biome> biomes;
         public final Integer altitudeMin;
         public final Integer altitudeMax;
-        public final Material spawnBlock;
+        /**
+         * Surface blocks this type can spawn on. Null means any block; an empty set (a list with no valid
+         * materials) means nowhere, so a mistyped list never unlocks a type everywhere.
+         */
+        public final Set<Material> spawnBlocks;
         public final Material particleDust;
         public final double spawnWeight;
         /**
@@ -63,13 +67,13 @@ public class SpotTypeLoader {
         public final List<CategoryWeight> categories;
 
         public SpotTypeDefinition(String id, Set<Biome> biomes, Integer altitudeMin, Integer altitudeMax,
-                Material spawnBlock, Material particleDust, double spawnWeight, Set<Integer> provinces,
+                Set<Material> spawnBlocks, Material particleDust, double spawnWeight, Set<Integer> provinces,
                 List<CategoryWeight> categories) {
             this.id = id;
             this.biomes = biomes;
             this.altitudeMin = altitudeMin;
             this.altitudeMax = altitudeMax;
-            this.spawnBlock = spawnBlock;
+            this.spawnBlocks = spawnBlocks;
             this.particleDust = particleDust;
             this.spawnWeight = Math.max(0.0, spawnWeight);
             this.provinces = provinces;
@@ -96,7 +100,7 @@ public class SpotTypeLoader {
         }
 
         public boolean acceptsSpawnBlock(Material material) {
-            return spawnBlock == null || spawnBlock == material;
+            return spawnBlocks == null || spawnBlocks.contains(material);
         }
 
         public Material resolveParticleMaterial(Material spawnSurface) {
@@ -153,7 +157,7 @@ public class SpotTypeLoader {
         Set<Biome> biomes = parseBiomes(sec.getStringList("biome"));
         Integer altMin = sec.contains("altitude-min") ? sec.getInt("altitude-min") : null;
         Integer altMax = sec.contains("altitude-max") ? sec.getInt("altitude-max") : null;
-        Material spawnBlock = parseMaterial(sec.getString("spawn-block"));
+        Set<Material> spawnBlocks = parseSpawnBlocks(id, sec.get("spawn-block"));
         Material particleDust = parseMaterial(sec.getString("particle-dust"));
         double spawnWeight = sec.getDouble("spawn-weight", 1.0);
         Set<Integer> provinces = parseProvinces(id, sec.get("provinces"));
@@ -178,7 +182,7 @@ public class SpotTypeLoader {
             categories.add(new CategoryWeight(catId.toString(), w, dropRange[0], dropRange[1]));
         }
 
-        return new SpotTypeDefinition(id, biomes, altMin, altMax, spawnBlock, particleDust,
+        return new SpotTypeDefinition(id, biomes, altMin, altMax, spawnBlocks, particleDust,
                 spawnWeight, provinces, Collections.unmodifiableList(categories));
     }
 
@@ -200,6 +204,26 @@ public class SpotTypeLoader {
         }
         if (out.isEmpty()) {
             Gathering.plugin.getLogger().warning("Spot type " + typeId + " lists no valid province ids;"
+                    + " it will not spawn anywhere.");
+        }
+        return Collections.unmodifiableSet(out);
+    }
+
+    /** Reads {@code spawn-block} as one material or a list of them. */
+    private Set<Material> parseSpawnBlocks(String typeId, Object raw) {
+        List<?> entries = raw instanceof List<?> list ? list : raw == null ? List.of() : List.of(raw);
+        List<String> names = new ArrayList<>();
+        for (Object entry : entries) {
+            if (entry != null && !entry.toString().isBlank()) names.add(entry.toString());
+        }
+        if (names.isEmpty()) return null;
+        Set<Material> out = new HashSet<>();
+        for (String name : names) {
+            Material material = parseMaterial(name);
+            if (material != null) out.add(material);
+        }
+        if (out.isEmpty()) {
+            Gathering.plugin.getLogger().warning("Spot type " + typeId + " lists no valid spawn blocks;"
                     + " it will not spawn anywhere.");
         }
         return Collections.unmodifiableSet(out);

@@ -1,5 +1,6 @@
 # Each spot type lists where it can appear and what it drops.
 #   biome / altitude-min / altitude-max / spawn-block: surface rules (all optional)
+#   spawn-block: one block or a list, e.g. [GRASS_BLOCK, PODZOL, COARSE_DIRT]
 #   particle-dust: block used for the particle ring (defaults to the surface block)
 #   spawn-weight: relative chance when several types fit the same spot (default 1, 0 = never)
 #   provinces: SimpleFactions province ids; when set, the type only spawns in those provinces
@@ -8,7 +9,7 @@ forest-herbs:
   biome: [FOREST, BIRCH_FOREST, DARK_FOREST]
   altitude-min: 60
   altitude-max: 300
-  spawn-block: GRASS_BLOCK
+  spawn-block: [GRASS_BLOCK, PODZOL]
   spawn-weight: 1
   categories:
     - id: common-herbs

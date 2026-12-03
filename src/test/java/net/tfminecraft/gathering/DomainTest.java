@@ -177,7 +177,7 @@ class DomainTest {
             Set.of(Biome.PLAINS),
             10,
             20,
-            Material.STONE,
+            Set.of(Material.STONE, Material.COBBLESTONE),
             Material.DIRT,
             2,
             Set.of(7),
@@ -189,7 +189,11 @@ class DomainTest {
     assertTrue(bounded.acceptsAltitude(20));
     assertFalse(bounded.acceptsAltitude(21));
     assertTrue(bounded.acceptsSpawnBlock(Material.STONE));
+    assertTrue(bounded.acceptsSpawnBlock(Material.COBBLESTONE));
     assertFalse(bounded.acceptsSpawnBlock(Material.DIRT));
+    assertFalse(
+        new SpotTypeDefinition("none", null, null, null, Set.of(), null, 1, null, List.of())
+            .acceptsSpawnBlock(Material.STONE));
     assertEquals(Material.DIRT, bounded.resolveParticleMaterial(Material.STONE));
     assertEquals(2, bounded.spawnWeight);
     assertTrue(bounded.requiresProvince());
