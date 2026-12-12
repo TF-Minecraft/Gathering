@@ -26,6 +26,7 @@ import net.tfminecraft.gathering.database.ChunkCacheDatabase;
 import net.tfminecraft.gathering.freshness.ChunkFreshness;
 import net.tfminecraft.gathering.mode.GatheringModeService;
 import net.tfminecraft.gathering.spot.GatheringSpot;
+import net.tfminecraft.gathering.utils.GatherFx;
 
 /**
  * Active spots (memory only) and chunk freshness (saved). Spots disappear when they outlive
@@ -39,6 +40,7 @@ public final class SpotManager implements Listener {
 
     private final Map<UUID, GatheringSpot> byId = new HashMap<>();
     private final Map<ChunkKey, UUID> activeByChunk = new HashMap<>();
+    private final Map<UUID, Long> lastSpawnCueMs = new HashMap<>();
     private final ChunkFreshness freshness = new ChunkFreshness();
     private final List<BukkitTask> tasks = new ArrayList<>();
 
@@ -114,6 +116,29 @@ public final class SpotManager implements Listener {
     public void clearSpots() {
         byId.clear();
         activeByChunk.clear();
+        lastSpawnCueMs.clear();
+    }
+
+    /** Plays the configured spawn cue at {@code spot} for nearby gatherers, respecting cooldown. */
+    public void notifySpawned(GatheringSpot spot, Collection<Player> gatherers, long now) {
+        if (!Cache.spawnSoundEnabled || Cache.spawnSound == null
+                || Cache.spawnSoundVolume <= 0f || Cache.spawnSoundRadius <= 0.0) {
+            return;
+        }
+        Location loc = spot.getParticleLocation();
+        if (loc == null) return;
+        double effectiveRadius = Math.min(Cache.spawnSoundRadius, Math.max(1.0, Cache.spawnSoundVolume) * 16.0);
+        double radiusSq = effectiveRadius * effectiveRadius;
+        long cooldownMs = Cache.spawnSoundCooldownSeconds * 1000L;
+        for (Player player : gatherers) {
+            if (spot.distanceSquaredTo(player.getLocation()) > radiusSq) continue;
+            if (cooldownMs > 0L) {
+                Long last = lastSpawnCueMs.get(player.getUniqueId());
+                if (last != null && now - last < cooldownMs) continue;
+                lastSpawnCueMs.put(player.getUniqueId(), now);
+            }
+            GatherFx.playSpotSpawn(player, loc);
+        }
     }
 
     /**

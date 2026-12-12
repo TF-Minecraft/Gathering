@@ -5,8 +5,13 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
+import org.bukkit.NamespacedKey;
+import org.bukkit.Sound;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -100,6 +105,13 @@ public class ConfigLoader {
         Cache.particleIntervalTicks = Math.max(1, config.getInt("particles.interval-ticks", 10));
         Cache.particleRingRadius = config.getDouble("particles.ring-radius", 0.45);
 
+        Cache.spawnSoundEnabled = config.getBoolean("spawn-sound.enabled", true);
+        Cache.spawnSound = parseSound(config.getString("spawn-sound.sound", "block.amethyst_block.chime"));
+        Cache.spawnSoundVolume = Math.max(0.0f, (float) config.getDouble("spawn-sound.volume", 0.45));
+        Cache.spawnSoundPitch = Math.max(0.5f, Math.min(2.0f, (float) config.getDouble("spawn-sound.pitch", 1.2)));
+        Cache.spawnSoundRadius = Math.max(0.0, config.getDouble("spawn-sound.radius", 16.0));
+        Cache.spawnSoundCooldownSeconds = Math.max(0, config.getInt("spawn-sound.cooldown-seconds", 5));
+
         Cache.gatherBurstParticles = config.getBoolean("gather-fx.burst-particles", false);
         Cache.gatherKickVelocityMin = config.getDouble("gather-fx.kick-velocity-min", 0.42);
         Cache.gatherKickVelocityMax = config.getDouble("gather-fx.kick-velocity-max", 0.78);
@@ -124,5 +136,16 @@ public class ConfigLoader {
             Gathering.plugin.getLogger().warning(configFile.getName() + ": ignoring settings removed by"
                     + " gathering mode: " + String.join(", ", removed));
         }
+    }
+
+    private Sound parseSound(String raw) {
+        if (raw.isBlank()) return null;
+        NamespacedKey key = NamespacedKey.fromString(raw.trim().toLowerCase(Locale.ROOT));
+        Sound sound = key == null ? null
+                : RegistryAccess.registryAccess().getRegistry(RegistryKey.SOUND_EVENT).get(key);
+        if (sound == null) {
+            Gathering.plugin.getLogger().warning("Unknown spawn-sound.sound in config.yml: " + raw);
+        }
+        return sound;
     }
 }

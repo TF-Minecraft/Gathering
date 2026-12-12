@@ -120,6 +120,62 @@ class ManagerTest extends GatheringTestSupport {
   }
 
   @Test
+  void spawnCuePlaysOnlyForNearbyGatherersAndHonorsCooldownAndConfig() {
+    World world = server.addSimpleWorld("world");
+    SpotManager manager = new SpotManager();
+    GatheringSpot spot = GatheringSpot.create("world", 10, 64, 10, "herb", Material.STONE);
+    Player near = mock(Player.class);
+    when(near.getUniqueId()).thenReturn(UUID.randomUUID());
+    when(near.getLocation()).thenReturn(new Location(world, 20, 64, 10));
+    Player far = mock(Player.class);
+    when(far.getUniqueId()).thenReturn(UUID.randomUUID());
+    when(far.getLocation()).thenReturn(new Location(world, 100, 64, 10));
+
+    Cache.spawnSoundEnabled = false;
+    manager.notifySpawned(spot, List.of(near, far), 10_000L);
+    Cache.spawnSoundEnabled = true;
+    Cache.spawnSound = null;
+    manager.notifySpawned(spot, List.of(near, far), 10_000L);
+    Cache.spawnSound = Sound.BLOCK_AMETHYST_BLOCK_CHIME;
+    Cache.spawnSoundVolume = 0f;
+    manager.notifySpawned(spot, List.of(near, far), 10_000L);
+    Cache.spawnSoundVolume = 0.45f;
+    Cache.spawnSoundRadius = 0.0;
+    manager.notifySpawned(spot, List.of(near, far), 10_000L);
+    Cache.spawnSoundRadius = 32.0;
+    GatheringSpot missingWorld = GatheringSpot.create("missing", 10, 64, 10, "herb", Material.STONE);
+    manager.notifySpawned(missingWorld, List.of(near, far), 10_000L);
+    verifyNoInteractions(near, far);
+
+    Cache.spawnSoundCooldownSeconds = 5;
+    // Inaudible distance (> 16 blocks at volume 0.45) does not play or consume cooldown even if radius is 32.
+    GatheringSpot mid = GatheringSpot.create("world", 40, 64, 10, "herb", Material.STONE);
+    manager.notifySpawned(mid, List.of(near), 10_000L);
+    verify(near, never()).playSound(any(Location.class), any(Sound.class), anyFloat(), anyFloat());
+
+    manager.notifySpawned(spot, List.of(near, far), 10_000L);
+    verify(near, times(1))
+        .playSound(spot.getParticleLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.45f, 1.2f);
+    verify(far, never()).playSound(any(Location.class), any(Sound.class), anyFloat(), anyFloat());
+
+    // Within cooldown: suppressed.
+    manager.notifySpawned(spot, List.of(near), 14_999L);
+    verify(near, times(1))
+        .playSound(spot.getParticleLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.45f, 1.2f);
+
+    // At cooldown expiry: plays again.
+    manager.notifySpawned(spot, List.of(near), 15_000L);
+    verify(near, times(2))
+        .playSound(spot.getParticleLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.45f, 1.2f);
+
+    // Zero cooldown: plays back-to-back without throttling.
+    Cache.spawnSoundCooldownSeconds = 0;
+    manager.notifySpawned(spot, List.of(near), 15_001L);
+    verify(near, times(3))
+        .playSound(spot.getParticleLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.45f, 1.2f);
+  }
+
+  @Test
   void freshnessIsRecordedSavedAndRestored() throws Exception {
     SpotManager manager = new SpotManager();
     ChunkKey key = new ChunkKey("world", 1, 1), other = new ChunkKey("other", 2, 2);

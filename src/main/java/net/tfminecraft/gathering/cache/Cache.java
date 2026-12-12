@@ -3,6 +3,8 @@ package net.tfminecraft.gathering.cache;
 import java.util.HashMap;
 import java.util.Map;
 
+import org.bukkit.Sound;
+
 import net.tfminecraft.gathering.loader.ConfigLoader;
 
 public final class Cache {
@@ -49,6 +51,13 @@ public final class Cache {
 
     public static int particleIntervalTicks = 10;
     public static double particleRingRadius = 0.45;
+
+    public static boolean spawnSoundEnabled = true;
+    public static Sound spawnSound = Sound.BLOCK_AMETHYST_BLOCK_CHIME;
+    public static float spawnSoundVolume = 0.45f;
+    public static float spawnSoundPitch = 1.2f;
+    public static double spawnSoundRadius = 16.0;
+    public static int spawnSoundCooldownSeconds = 5;
 
     public static boolean gatherBurstParticles = false;
     public static double gatherKickVelocityMin = 0.42;
