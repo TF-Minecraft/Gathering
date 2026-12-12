@@ -31,6 +31,13 @@ public final class GatherFx {
 
     private GatherFx() {}
 
+    public static void playSpotSpawn(Player player, Location location) {
+        if (player == null || location == null || Cache.spawnSound == null || Cache.spawnSoundVolume <= 0f) {
+            return;
+        }
+        player.playSound(location, Cache.spawnSound, Cache.spawnSoundVolume, Cache.spawnSoundPitch);
+    }
+
     public static void playGather(Player player, Location effectLoc, Location blockCorner,
             Material surfaceMaterial, List<ItemStack> stacks) {
         if (effectLoc == null || effectLoc.getWorld() == null || stacks == null || stacks.isEmpty()

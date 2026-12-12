@@ -7,6 +7,7 @@ import java.util.*;
 import net.tfminecraft.gathering.cache.Cache;
 import net.tfminecraft.gathering.loader.*;
 import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.block.Biome;
 import org.junit.jupiter.api.Test;
 
@@ -43,6 +44,12 @@ class LoadersTest extends GatheringTestSupport {
     assertEquals(0, Cache.freshnessPerSpawn);
     assertEquals(24, Cache.freshnessHalfLifeHours);
     assertEquals(1, Cache.freshnessStrength);
+    assertTrue(Cache.spawnSoundEnabled);
+    assertEquals(Sound.BLOCK_AMETHYST_BLOCK_CHIME, Cache.spawnSound);
+    assertEquals(0.45f, Cache.spawnSoundVolume, 1e-6f);
+    assertEquals(1.2f, Cache.spawnSoundPitch, 1e-6f);
+    assertEquals(32.0, Cache.spawnSoundRadius);
+    assertEquals(5, Cache.spawnSoundCooldownSeconds);
     loader.load(
         yaml(
                 "config.yml",
@@ -93,6 +100,13 @@ class LoadersTest extends GatheringTestSupport {
                 particles:
                   interval-ticks: 0
                   ring-radius: 0.7
+                spawn-sound:
+                  enabled: false
+                  sound: minecraft:entity.experience_orb.pickup
+                  volume: -1
+                  pitch: 5
+                  radius: -4
+                  cooldown-seconds: -2
                 gather-fx:
                   burst-particles: true
                   kick-velocity-min: 2
@@ -143,6 +157,12 @@ class LoadersTest extends GatheringTestSupport {
     assertEquals(0, Cache.freshnessStrength);
     assertEquals(1, Cache.particleIntervalTicks);
     assertEquals(.7, Cache.particleRingRadius);
+    assertFalse(Cache.spawnSoundEnabled);
+    assertEquals(Sound.ENTITY_EXPERIENCE_ORB_PICKUP, Cache.spawnSound);
+    assertEquals(0f, Cache.spawnSoundVolume);
+    assertEquals(2.0f, Cache.spawnSoundPitch);
+    assertEquals(0.0, Cache.spawnSoundRadius);
+    assertEquals(0, Cache.spawnSoundCooldownSeconds);
     assertTrue(Cache.gatherBurstParticles);
     assertEquals(1, Cache.gatherKickVelocityMin);
     assertEquals(2, Cache.gatherKickVelocityMax);
@@ -151,6 +171,15 @@ class LoadersTest extends GatheringTestSupport {
     loader.load(yaml("radius.yml", "spawn:\n  min-radius: 10\n  max-radius: 4\n").toFile());
     assertEquals(10, Cache.spawnMinRadius);
     assertEquals(10, Cache.spawnMaxRadius);
+    loader.load(yaml("sound-blank.yml", "spawn-sound:\n  sound: ' '\n  pitch: 0.1\n").toFile());
+    assertNull(Cache.spawnSound);
+    assertEquals(0.5f, Cache.spawnSoundPitch);
+    loader.load(yaml("sound-null.yml", "spawn-sound:\n  sound:\n").toFile());
+    assertEquals(Sound.BLOCK_AMETHYST_BLOCK_CHIME, Cache.spawnSound);
+    loader.load(yaml("sound-bad-key.yml", "spawn-sound:\n  sound: 'bad name'\n").toFile());
+    assertNull(Cache.spawnSound);
+    loader.load(yaml("sound-unknown.yml", "spawn-sound:\n  sound: 'minecraft:not_a_sound'\n").toFile());
+    assertNull(Cache.spawnSound);
     loader.load(temp.resolve("missing.yml").toFile());
     assertEquals(20, Cache.spawnIntervalSeconds);
     loader.load(yaml("invalid.yml", "key: [unterminated").toFile());

@@ -236,4 +236,24 @@ class EffectsTest extends GatheringTestSupport {
     assertEquals(.6, velocity.getValue().getY());
     assertEquals(.03, Math.abs(velocity.getValue().getX()));
   }
+
+  @Test
+  void spotSpawnCuePlaysConfiguredSoundAndGuardsInvalidInputs() {
+    Player player = mock(Player.class);
+    Location loc = new Location(mock(World.class), 1.5, 64.85, 2.5);
+    Cache.spawnSound = Sound.BLOCK_AMETHYST_BLOCK_CHIME;
+    Cache.spawnSoundVolume = 0.45f;
+    Cache.spawnSoundPitch = 1.2f;
+    GatherFx.playSpotSpawn(null, loc);
+    GatherFx.playSpotSpawn(player, null);
+    Cache.spawnSound = null;
+    GatherFx.playSpotSpawn(player, loc);
+    Cache.spawnSound = Sound.BLOCK_AMETHYST_BLOCK_CHIME;
+    Cache.spawnSoundVolume = 0f;
+    GatherFx.playSpotSpawn(player, loc);
+    verifyNoInteractions(player);
+    Cache.spawnSoundVolume = 0.45f;
+    GatherFx.playSpotSpawn(player, loc);
+    verify(player).playSound(loc, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.45f, 1.2f);
+  }
 }

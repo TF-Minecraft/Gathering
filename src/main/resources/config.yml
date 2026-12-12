@@ -63,6 +63,16 @@ particles:
   interval-ticks: 10
   ring-radius: 0.45
 
+# Subtle sound played at a newly spawned spot for nearby players in gathering mode.
+# Set enabled to false or sound to '' to disable.
+spawn-sound:
+  enabled: true
+  sound: block.amethyst_block.chime
+  volume: 0.45
+  pitch: 1.2
+  radius: 32
+  cooldown-seconds: 5
+
 gather-fx:
   burst-particles: false
   kick-velocity-min: 0.42

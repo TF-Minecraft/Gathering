@@ -150,6 +150,7 @@ public final class NearbySpawnService {
                     type.id, probe.surfaceMaterial);
             manager.register(spot);
             manager.recordSpawn(key, now);
+            manager.notifySpawned(spot, mode.activePlayers(), now);
             return spot;
         }
         return null;
