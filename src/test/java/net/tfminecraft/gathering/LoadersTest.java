@@ -48,7 +48,7 @@ class LoadersTest extends GatheringTestSupport {
     assertEquals(Sound.BLOCK_AMETHYST_BLOCK_CHIME, Cache.spawnSound);
     assertEquals(0.45f, Cache.spawnSoundVolume, 1e-6f);
     assertEquals(1.2f, Cache.spawnSoundPitch, 1e-6f);
-    assertEquals(32.0, Cache.spawnSoundRadius);
+    assertEquals(16.0, Cache.spawnSoundRadius);
     assertEquals(5, Cache.spawnSoundCooldownSeconds);
     loader.load(
         yaml(

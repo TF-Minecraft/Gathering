@@ -65,12 +65,13 @@ particles:
 
 # Subtle sound played at a newly spawned spot for nearby players in gathering mode.
 # Set enabled to false or sound to '' to disable.
+# Note: Minecraft attenuates sounds with volume <= 1.0 to silence beyond 16 blocks.
 spawn-sound:
   enabled: true
   sound: block.amethyst_block.chime
   volume: 0.45
   pitch: 1.2
-  radius: 32
+  radius: 16
   cooldown-seconds: 5
 
 gather-fx:

@@ -148,6 +148,11 @@ class ManagerTest extends GatheringTestSupport {
     verifyNoInteractions(near, far);
 
     Cache.spawnSoundCooldownSeconds = 5;
+    // Inaudible distance (> 16 blocks at volume 0.45) does not play or consume cooldown even if radius is 32.
+    GatheringSpot mid = GatheringSpot.create("world", 40, 64, 10, "herb", Material.STONE);
+    manager.notifySpawned(mid, List.of(near), 10_000L);
+    verify(near, never()).playSound(any(Location.class), any(Sound.class), anyFloat(), anyFloat());
+
     manager.notifySpawned(spot, List.of(near, far), 10_000L);
     verify(near, times(1))
         .playSound(spot.getParticleLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.45f, 1.2f);

@@ -127,7 +127,8 @@ public final class SpotManager implements Listener {
         }
         Location loc = spot.getParticleLocation();
         if (loc == null) return;
-        double radiusSq = Cache.spawnSoundRadius * Cache.spawnSoundRadius;
+        double effectiveRadius = Math.min(Cache.spawnSoundRadius, Math.max(1.0, Cache.spawnSoundVolume) * 16.0);
+        double radiusSq = effectiveRadius * effectiveRadius;
         long cooldownMs = Cache.spawnSoundCooldownSeconds * 1000L;
         for (Player player : gatherers) {
             if (spot.distanceSquaredTo(player.getLocation()) > radiusSq) continue;

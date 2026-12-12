@@ -109,7 +109,7 @@ public class ConfigLoader {
         Cache.spawnSound = parseSound(config.getString("spawn-sound.sound", "block.amethyst_block.chime"));
         Cache.spawnSoundVolume = Math.max(0.0f, (float) config.getDouble("spawn-sound.volume", 0.45));
         Cache.spawnSoundPitch = Math.max(0.5f, Math.min(2.0f, (float) config.getDouble("spawn-sound.pitch", 1.2)));
-        Cache.spawnSoundRadius = Math.max(0.0, config.getDouble("spawn-sound.radius", 32.0));
+        Cache.spawnSoundRadius = Math.max(0.0, config.getDouble("spawn-sound.radius", 16.0));
         Cache.spawnSoundCooldownSeconds = Math.max(0, config.getInt("spawn-sound.cooldown-seconds", 5));
 
         Cache.gatherBurstParticles = config.getBoolean("gather-fx.burst-particles", false);

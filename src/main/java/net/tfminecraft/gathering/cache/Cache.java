@@ -56,7 +56,7 @@ public final class Cache {
     public static Sound spawnSound = Sound.BLOCK_AMETHYST_BLOCK_CHIME;
     public static float spawnSoundVolume = 0.45f;
     public static float spawnSoundPitch = 1.2f;
-    public static double spawnSoundRadius = 32.0;
+    public static double spawnSoundRadius = 16.0;
     public static int spawnSoundCooldownSeconds = 5;
 
     public static boolean gatherBurstParticles = false;
