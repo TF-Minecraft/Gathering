@@ -50,7 +50,7 @@ public final class Texts {
     public static void send(CommandSender to, String key, Arg... args) {
         try {
             Message message = messages.get(key, MessageType.INFO, args);
-            if (!message.plain().isBlank()) message.send(to);
+            unlessBlank(message, () -> message.send(to));
         } catch (RuntimeException | LinkageError failed) {
             LOGGER.log(Level.WARNING, "Could not show message '" + key + "'", failed);
         }
@@ -58,7 +58,12 @@ public final class Texts {
 
     /** Sends wording every plugin shares, without its sound: these commands never had one. */
     public static void shared(CommandSender to, SharedText text) {
-        to.sendMessage(messages.shared(text).component());
+        Message message = messages.shared(text);
+        unlessBlank(message, () -> to.sendMessage(message.component()));
+    }
+
+    private static void unlessBlank(Message message, Runnable show) {
+        if (!message.plain().isBlank()) show.run();
     }
 
     /** The text on the boss bar of someone gathering, or null when it is blank and there should be no bar. */
