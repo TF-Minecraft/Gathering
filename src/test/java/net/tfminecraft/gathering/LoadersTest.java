@@ -16,6 +16,12 @@ class LoadersTest extends GatheringTestSupport {
     return Files.writeString(temp.resolve(name), text);
   }
 
+  String plain(String key) {
+    var player = server.addPlayer();
+    Texts.send(player, key);
+    return said(player).getFirst().split(" ", 2)[1];
+  }
+
   @Test
   void configDefaultsClampsBoundsAndReversedEffects() throws Exception {
     ConfigLoader loader = new ConfigLoader();
@@ -23,7 +29,6 @@ class LoadersTest extends GatheringTestSupport {
     assertTrue(Cache.worldBounds.isEmpty());
     assertEquals(1, Cache.drainAmount);
     assertEquals(90, Cache.drainIntervalSeconds);
-    assertEquals("&7Gathering &8· &e{mp} MP", Cache.statusBarFormat);
     assertEquals(20, Cache.spawnIntervalSeconds);
     assertEquals(8, Cache.spawnMinRadius);
     assertEquals(32, Cache.spawnMaxRadius);
@@ -129,12 +134,8 @@ class LoadersTest extends GatheringTestSupport {
     assertFalse(bounds.containsChunk(0, 10));
     assertEquals(0, Cache.drainAmount);
     assertEquals(1, Cache.drainIntervalSeconds);
-    assertEquals("", Cache.statusBarFormat);
-    assertEquals("in", Cache.messageEnter);
-    assertEquals("out", Cache.messageLeave);
-    assertEquals("tired", Cache.messageOutOfFocus);
-    assertEquals("none", Cache.messageNoFocus);
-    assertEquals("who", Cache.messageNoCharacter);
+    // Texts in an old config file are left alone and not shown.
+    assertEquals("You stop searching.", plain("mode.leave"));
     assertEquals(1, Cache.spawnIntervalSeconds);
     assertEquals(0, Cache.spawnMinRadius);
     assertEquals(0, Cache.spawnMaxRadius);

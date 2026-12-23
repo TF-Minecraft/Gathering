@@ -35,6 +35,7 @@ public class Gathering extends JavaPlugin {
     public void onEnable() {
         plugin = this;
 
+        Texts.load(this);
         createFolders();
         createConfigs();
         loadConfigs();
@@ -62,6 +63,7 @@ public class Gathering extends JavaPlugin {
 
     /** Reloads configs, clears active spots and restarts the timers with the new intervals. */
     public void reloadAll() {
+        Texts.reload();
         loadConfigs();
         spotManager.clearSpots();
         modeService.start();

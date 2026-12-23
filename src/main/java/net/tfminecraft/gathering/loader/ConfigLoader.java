@@ -2,7 +2,6 @@ package net.tfminecraft.gathering.loader;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -25,6 +24,9 @@ public class ConfigLoader {
     static final List<String> REMOVED_KEYS = List.of(
             "spawn-interval-minutes", "chunk-cooldown-minutes", "spawn-attempts-per-tick",
             "probe-column-attempts", "passive-discovery", "attributes", "profession");
+
+    /** Texts that moved to messages.yml. Old config files may still have them; they are not read. */
+    static final List<String> MOVED_TEXTS = List.of("mode.status-bar", "mode.messages");
 
     public static final class WorldBounds {
         public final String world;
@@ -69,15 +71,6 @@ public class ConfigLoader {
 
         Cache.drainAmount = Math.max(0, config.getInt("mode.drain-amount", 1));
         Cache.drainIntervalSeconds = Math.max(1, config.getInt("mode.drain-interval-seconds", 90));
-        Cache.statusBarFormat = config.getString("mode.status-bar", "&7Gathering &8· &e{mp} MP");
-        Cache.messageEnter = config.getString("mode.messages.enter",
-                "&7You begin searching your surroundings carefully.");
-        Cache.messageLeave = config.getString("mode.messages.leave", "&7You stop searching.");
-        Cache.messageOutOfFocus = config.getString("mode.messages.out-of-focus",
-                "&7Your focus fades; you stop searching.");
-        Cache.messageNoFocus = config.getString("mode.messages.no-focus", "&cYou are too unfocused to search.");
-        Cache.messageNoCharacter = config.getString("mode.messages.no-character",
-                "&cYou need an active character to gather.");
 
         Cache.spawnIntervalSeconds = Math.max(1, config.getInt("spawn.interval-seconds", 20));
         Cache.spawnMinRadius = Math.max(0.0, config.getDouble("spawn.min-radius", 8.0));
@@ -128,14 +121,20 @@ public class ConfigLoader {
             Cache.gatherKickHorizontalMax = t;
         }
 
-        List<String> removed = new ArrayList<>();
-        for (String key : REMOVED_KEYS) {
-            if (config.contains(key)) removed.add(key);
-        }
+        List<String> removed = present(config, REMOVED_KEYS);
         if (!removed.isEmpty()) {
             Gathering.plugin.getLogger().warning(configFile.getName() + ": ignoring settings removed by"
                     + " gathering mode: " + String.join(", ", removed));
         }
+        List<String> moved = present(config, MOVED_TEXTS);
+        if (!moved.isEmpty()) {
+            Gathering.plugin.getLogger().info(configFile.getName() + ": " + String.join(", ", moved)
+                    + " can be removed; these texts are now in messages.yml.");
+        }
+    }
+
+    private static List<String> present(FileConfiguration config, List<String> keys) {
+        return keys.stream().filter(config::contains).toList();
     }
 
     private Sound parseSound(String raw) {
