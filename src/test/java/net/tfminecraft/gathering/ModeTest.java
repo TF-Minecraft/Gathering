@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import java.util.*;
+import net.kyori.adventure.bossbar.BossBar;
 import net.tfminecraft.gathering.cache.Cache;
 import net.tfminecraft.gathering.manager.GatherCommand;
 import net.tfminecraft.gathering.mode.GatheringModeService;
@@ -51,28 +52,21 @@ class ModeTest extends GatheringTestSupport {
     return player;
   }
 
-  static List<String> messages(PlayerMock player) {
-    List<String> out = new ArrayList<>();
-    String message;
-    while ((message = player.nextMessage()) != null) out.add(message);
-    return out;
-  }
-
   @Test
   void enteringNeedsACharacterAndChargesOnce() {
     PlayerMock nobody = server.addPlayer();
     assertEquals(EnterResult.NO_CHARACTER, mode.enter(nobody));
-    assertEquals(List.of("§cYou need an active character to gather."), messages(nobody));
+    assertEquals(List.of("DENIED You need an active character to gather"), said(nobody));
     PlayerMock broke = gatherer(0);
     assertEquals(EnterResult.NO_FOCUS, mode.enter(broke));
-    assertEquals(List.of("§cYou are too unfocused to search."), messages(broke));
+    assertEquals(List.of("ERROR You are too unfocused to search."), said(broke));
     assertFalse(mode.isActive(broke));
     assertFalse(mode.isActive(null));
 
     PlayerMock player = gatherer(5);
     assertEquals(EnterResult.ENTERED, mode.enter(player));
     assertEquals(4, points.get(player));
-    assertEquals(List.of("§7You begin searching your surroundings carefully."), messages(player));
+    assertEquals(List.of("INFO You begin searching your surroundings carefully."), said(player));
     assertTrue(mode.isActive(player));
     assertEquals(EnterResult.ALREADY_ACTIVE, mode.enter(player));
     assertEquals(4, points.get(player));
@@ -80,7 +74,7 @@ class ModeTest extends GatheringTestSupport {
     assertEquals(List.of(player), mode.activePlayers());
 
     assertTrue(mode.leave(player));
-    assertEquals(List.of("§7You stop searching."), messages(player));
+    assertEquals(List.of("INFO You stop searching."), said(player));
     assertFalse(mode.leave(player));
     assertFalse(mode.leave(null));
   }
@@ -92,7 +86,7 @@ class ModeTest extends GatheringTestSupport {
     mode.start();
     mode.start(); // restarting replaces the old timer instead of doubling it
     mode.enter(player);
-    messages(player);
+    said(player);
     server.getScheduler().performTicks(40);
     assertEquals(2, points.get(player));
     server.getScheduler().performTicks(20);
@@ -102,7 +96,7 @@ class ModeTest extends GatheringTestSupport {
     assertTrue(mode.isActive(player));
     server.getScheduler().performTicks(60);
     assertFalse(mode.isActive(player));
-    assertEquals(List.of("§7Your focus fades; you stop searching."), messages(player));
+    assertEquals(List.of("INFO Your focus fades... You stop searching."), said(player));
     mode.shutdown();
     mode.shutdown();
   }
@@ -144,12 +138,12 @@ class ModeTest extends GatheringTestSupport {
     focus.when(FocusBridge::max).thenReturn(100);
     PlayerMock player = gatherer(51);
     mode.enter(player);
-    assertEquals("Gathering · 50 MP @0.5", barText(player));
+    assertEquals("Gathering | 50 MP @0.5", barText(player));
     points.put(player, 250);
     mode.tick();
-    assertEquals("Gathering · 50 MP @0.5", barText(player)); // refreshes every 2 s
+    assertEquals("Gathering | 50 MP @0.5", barText(player)); // refreshes every 2 s
     mode.tick();
-    assertEquals("Gathering · 250 MP @1.0", barText(player));
+    assertEquals("Gathering | 250 MP @1.0", barText(player));
     assertEquals(1, player.getBossBars().size());
     mode.leave(player);
     assertTrue(player.getBossBars().isEmpty());
@@ -158,7 +152,7 @@ class ModeTest extends GatheringTestSupport {
     Cache.drainIntervalSeconds = 1;
     points.put(player, 1);
     mode.enter(player);
-    assertEquals("Gathering · 0 MP @0.0", barText(player));
+    assertEquals("Gathering | 0 MP @0.0", barText(player));
     mode.tick();
     assertFalse(mode.isActive(player));
     assertTrue(player.getBossBars().isEmpty());
@@ -172,24 +166,27 @@ class ModeTest extends GatheringTestSupport {
   }
 
   @Test
-  void statusBarCanBeTurnedOffAndCopesWithoutFocusData() {
+  void statusBarCanBeTurnedOffAndCopesWithoutFocusData() throws Exception {
     PlayerMock player = gatherer(10);
     mode.enter(player);
-    assertEquals("Gathering · 9 MP @0.0", barText(player)); // no max known
-    Cache.statusBarFormat = " ";
+    assertEquals("Gathering | 9 MP @0.0", barText(player)); // no max known
+    texts("mode: {status-bar: ' ', enter: '', leave: ' '}");
+    mode.start(); // as a reload does
     mode.tick();
     mode.tick();
     assertTrue(player.getBossBars().isEmpty());
     mode.tick();
     mode.tick();
-    Cache.statusBarFormat = null;
+    said(player);
     mode.leave(player);
     mode.enter(player);
     assertTrue(player.getBossBars().isEmpty());
     mode.leave(player);
     assertFalse(mode.isActive(player));
-    Cache.statusBarFormat = "&7{mp}";
+    assertEquals(List.of(), said(player)); // blank texts are not sent
+    texts("mode: {status-bar: '&7{mp}'}");
     mode.enter(player);
+    assertEquals("7 @0.0", barText(player));
     player.disconnect();
     mode.tick();
     assertEquals(0, mode.activeCount());
@@ -198,10 +195,35 @@ class ModeTest extends GatheringTestSupport {
     mode.enter(other);
     mode.onQuit(new PlayerQuitEvent(other, "bye"));
     assertFalse(mode.isActive(other));
-    Cache.messageLeave = "";
-    Cache.messageEnter = null;
-    mode.enter(other);
-    mode.leave(other);
+    mode.shutdown();
+  }
+
+  @Test
+  void statusBarTextIsOnlyMadeAgainWhenItCanHaveChanged() throws Exception {
+    focus.when(FocusBridge::max).thenReturn(100);
+    PlayerMock player = gatherer(51);
+    mode.enter(player);
+    var bar = player.getBossBars().iterator().next();
+    assertEquals(BossBar.Color.YELLOW, bar.color());
+    assertEquals(BossBar.Overlay.PROGRESS, bar.overlay());
+    var text = bar.name();
+    texts("mode: {status-bar: 'Points: {mp}'}");
+    for (int refresh = 1; refresh <= 4; refresh++) {
+      mode.tick();
+      mode.tick();
+      assertSame(text, bar.name());
+    }
+    focus.when(FocusBridge::max).thenReturn(200); // the filled share is always current
+    mode.tick();
+    mode.tick();
+    assertEquals("Points: 50 @0.25", barText(player));
+    texts("");
+    points.put(player, 49);
+    mode.tick();
+    mode.tick();
+    assertEquals("Gathering | 49 MP @0.245", barText(player));
+    assertSame(bar, player.getBossBars().iterator().next());
+    mode.leave(player);
   }
 
   @Test
@@ -217,28 +239,28 @@ class ModeTest extends GatheringTestSupport {
     GatherCommand command = new GatherCommand();
     CommandSender console = mock(CommandSender.class);
     assertTrue(command.onCommand(console, null, "gather", new String[] {}));
-    verify(console).sendMessage("§cPlayers only.");
+    verify(console).sendMessage(argThat(ManagerTest.plain("Only players can use this command.")));
     PlayerMock player = gatherer(10);
     command.onCommand(player, null, "gather", new String[] {});
     assertTrue(mode.isActive(player));
     command.onCommand(player, null, "gather", new String[] {});
     assertFalse(mode.isActive(player));
-    messages(player);
+    said(player);
     command.onCommand(player, null, "gather", new String[] {"ON"});
     assertTrue(mode.isActive(player));
-    messages(player);
+    said(player);
     command.onCommand(player, null, "gather", new String[] {"on"});
-    assertEquals(List.of("§7You are already searching."), messages(player));
+    assertEquals(List.of("DENIED You are already searching"), said(player));
     command.onCommand(player, null, "gather", new String[] {"off"});
     assertFalse(mode.isActive(player));
-    messages(player);
+    said(player);
     command.onCommand(player, null, "gather", new String[] {"off"});
-    assertEquals(List.of("§7You are not searching."), messages(player));
+    assertEquals(List.of("DENIED You are not searching"), said(player));
     PlayerMock broke = gatherer(0);
     command.onCommand(broke, null, "gather", new String[] {"on"});
-    assertEquals(List.of("§cYou are too unfocused to search."), messages(broke));
+    assertEquals(List.of("ERROR You are too unfocused to search."), said(broke));
     command.onCommand(player, null, "gs", new String[] {"maybe"});
-    assertEquals(List.of("§cUsage: /gs [on|off]"), messages(player));
+    assertEquals(List.of("USAGE Usage: /gs [on|off]"), said(player));
     assertEquals(List.of("on", "off"), command.onTabComplete(player, null, "gather", new String[] {""}));
     assertEquals(List.of("off"), command.onTabComplete(player, null, "gather", new String[] {"OF"}));
     assertTrue(command.onTabComplete(player, null, "gather", new String[] {}).isEmpty());

@@ -62,6 +62,7 @@ class GatherInteractionTest extends GatheringTestSupport {
       listener.onInteract(outsideMode);
       assertFalse(outsideMode.isCancelled());
       assertEquals(GatheringModeService.EnterResult.ENTERED, mode.enter(player));
+      said(player);
       var missing = event(player, block, Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND);
       listener.onInteract(missing);
       assertTrue(missing.isCancelled());
@@ -77,6 +78,7 @@ class GatherInteractionTest extends GatheringTestSupport {
       CategoryLoader.get().put("drops", new DropCategory("drops", List.of("STONE 1-1 1")));
       listener.onInteract(event(player, block, Action.RIGHT_CLICK_BLOCK, EquipmentSlot.HAND));
       assertEquals(1, manager.getActiveSpotCount());
+      assertEquals(Collections.nCopies(6, "DENIED Nothing to gather here"), said(player));
     }
   }
 

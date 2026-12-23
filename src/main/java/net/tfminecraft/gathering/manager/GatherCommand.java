@@ -10,7 +10,10 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
 import net.tfminecraft.gathering.Gathering;
+import net.tfminecraft.gathering.Texts;
 import net.tfminecraft.gathering.mode.GatheringModeService;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.SharedText;
 
 /** {@code /gather [on|off]}: toggles gathering mode for the sender. */
 public final class GatherCommand implements CommandExecutor, TabCompleter {
@@ -20,7 +23,7 @@ public final class GatherCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player player)) {
-            sender.sendMessage("§cPlayers only.");
+            Texts.shared(sender, SharedText.PLAYERS_ONLY);
             return true;
         }
         GatheringModeService mode = Gathering.plugin.getModeService();
@@ -31,13 +34,13 @@ public final class GatherCommand implements CommandExecutor, TabCompleter {
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "on" -> {
                 if (mode.enter(player) == GatheringModeService.EnterResult.ALREADY_ACTIVE) {
-                    player.sendMessage("§7You are already searching.");
+                    Texts.send(player, "mode.already-searching");
                 }
             }
             case "off" -> {
-                if (!mode.leave(player)) player.sendMessage("§7You are not searching.");
+                if (!mode.leave(player)) Texts.send(player, "mode.not-searching");
             }
-            default -> player.sendMessage("§cUsage: /" + label + " [on|off]");
+            default -> Texts.send(player, "mode.usage", Arg.text("label", label));
         }
         return true;
     }

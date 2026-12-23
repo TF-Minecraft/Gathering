@@ -35,6 +35,16 @@ Originally created by [Drefvelin](https://github.com/Drefvelin).
 
 Technical documentation is maintained in [TF-Minecraft/Docs](https://github.com/TF-Minecraft/Docs).
 
+## Upgrading
+
+Needs **TLibs 2.9.1 or newer** (builds pin 2.9.1). The plugin does not start on an older
+TLibs, and `plugin.yml` cannot declare a minimum version, so update TLibs before or together
+with this plugin.
+
+Player and staff texts can be changed in `plugins/Gathering/messages.yml`;
+`messages-default.yml` beside it lists them all. `mode.status-bar` and `mode.messages` in an
+existing `config.yml` are no longer read and can be removed.
+
 ## Tests
 
 With Java 21 and the pinned plugin dependencies installed, run `mvn clean verify`.

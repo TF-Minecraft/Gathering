@@ -4,11 +4,14 @@ import static org.mockito.Mockito.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.logging.Logger;
 import net.tfminecraft.gathering.loader.*;
 import net.tfminecraft.gathering.mode.GatheringModeService;
+import net.tfminecraft.tlibs.feedback.SentMessages;
+import org.bukkit.command.CommandSender;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockbukkit.mockbukkit.*;
@@ -18,6 +21,7 @@ abstract class GatheringTestSupport {
   ServerMock server;
   Gathering plugin;
   GatheringModeService mode;
+  SentMessages sent;
 
   static SpotTypeLoader.SpotTypeDefinition type(String id) {
     return type(id, 1, null);
@@ -36,7 +40,11 @@ abstract class GatheringTestSupport {
     when(plugin.getLogger()).thenReturn(Logger.getLogger("GatheringTest"));
     when(plugin.isEnabled()).thenReturn(true);
     when(plugin.getName()).thenReturn("Gathering");
+    when(plugin.getResource(anyString()))
+        .thenAnswer(a -> Gathering.class.getResourceAsStream("/" + a.getArgument(0)));
     Gathering.plugin = plugin;
+    texts("");
+    sent = SentMessages.record();
     mode = new GatheringModeService();
     when(plugin.getModeService()).thenReturn(mode);
     CategoryLoader.clear();
@@ -45,8 +53,26 @@ abstract class GatheringTestSupport {
     new ConfigLoader().load(Files.writeString(temp.resolve("defaults.yml"), "{}").toFile());
   }
 
+  /** Starts with this as the server's messages.yml. */
+  void texts(String live) throws Exception {
+    Files.writeString(temp.resolve("messages.yml"), live);
+    Texts.load(plugin);
+  }
+
+  /** Type and visible text of everything sent to someone since the last look, oldest first. */
+  List<String> said(CommandSender to) {
+    List<String> out = new ArrayList<>();
+    for (var one : sent.all()) {
+      if (one.to() == to) out.add(one.message().type() + " " + one.message().plain());
+    }
+    sent.clear();
+    return out;
+  }
+
   @AfterEach
-  void closeServer() {
+  void closeServer() throws Exception {
+    sent.close();
+    texts("");
     CategoryLoader.clear();
     SpotTypeLoader.clear();
     MockBukkit.unmock();

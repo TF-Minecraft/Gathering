@@ -5,6 +5,8 @@ import static org.mockito.Mockito.*;
 
 import java.nio.file.Files;
 import java.util.*;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.tfminecraft.gathering.cache.Cache;
 import net.tfminecraft.gathering.loader.SpotTypeLoader;
 import net.tfminecraft.gathering.manager.*;
@@ -12,6 +14,7 @@ import net.tfminecraft.gathering.mode.GatheringModeService;
 import net.tfminecraft.gathering.spawn.NearbySpawnService;
 import net.tfminecraft.gathering.spot.GatheringSpot;
 import org.bukkit.*;
+import org.mockito.ArgumentMatcher;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -270,7 +273,7 @@ class ManagerTest extends GatheringTestSupport {
     when(plugin.getSpotManager()).thenReturn(manager);
     when(plugin.getSpawnService()).thenReturn(spawns);
     commands.onCommand(sender, null, "gathering", new String[] {"reload"});
-    verify(sender).sendMessage("§cNo permission.");
+    verify(sender).sendMessage(argThat(plain("You don't have permission to do that.")));
     verify(plugin, never()).reloadAll();
     assertTrue(commands.onTabComplete(sender, null, "gathering", new String[] {""}).isEmpty());
     when(sender.hasPermission("gathering.admin")).thenReturn(true);
@@ -291,11 +294,24 @@ class ManagerTest extends GatheringTestSupport {
     verify(manager).clearFreshness("world");
     verify(manager).getTrackedChunkCount();
     verify(manager).countChunksBelow(eq(.5), anyLong());
-    verify(sender, times(3)).sendMessage("§cPlayers only.");
+    verify(sender, times(3)).sendMessage(argThat(plain("Only players can use this command.")));
+    assertEquals(
+        List.of(
+            "USAGE Usage: /gathering <reload|clearcache|status|forcespawn|adminmode|freshness>",
+            "STAFF Unknown subcommand.",
+            "STAFF Configs reloaded; active spots cleared.",
+            "LIST Gathering status",
+            "LIST ■ Active spots: 0",
+            "LIST ■ Players gathering: 0",
+            "LIST ■ Tracked chunks: 0 (below 50% freshness: 0)",
+            "STAFF Reset chunk depletion for all worlds.",
+            "STAFF Reset chunk depletion for world world."),
+        said(sender));
 
     Player player = server.addPlayer();
     player.setOp(true);
     commands.onCommand(player, null, "gathering", new String[] {"forcespawn", "bad"});
+    assertEquals(List.of("STAFF Unknown spot type: bad"), said(player));
     verifyNoInteractions(spawns);
     commands.onCommand(player, null, "gathering", new String[] {"forcespawn"});
     verify(spawns).forceSpawn(player, null);
@@ -305,20 +321,22 @@ class ManagerTest extends GatheringTestSupport {
         GatheringSpot.create(player.getWorld().getName(), 4, 65, 6, "herb", Material.STONE);
     when(spawns.forceSpawn(player, herb)).thenReturn(spot);
     commands.onCommand(player, null, "gathering", new String[] {"forcespawn", "herb"});
-    assertEquals("§aSpawned §fherb §aat §f4, 65, 6", nextMessage(player, "§aSpawned"));
+    assertEquals(
+        List.of("STAFF No valid surface found nearby.", "STAFF Spawned herb at 4, 65, 6."), said(player));
 
     when(manager.depletion(any(), anyLong())).thenReturn(1.0);
     when(manager.freshness(any(), anyLong())).thenReturn(.5);
     player.teleport(new Location(player.getWorld(), -1, 64, 17));
     commands.onCommand(player, null, "gathering", new String[] {"freshness"});
     assertEquals(
-        "§7Chunk §f" + player.getWorld().getName() + ":-1:1§7: depletion §f1.00§7, freshness §f50%",
-        nextMessage(player, "§7Chunk"));
+        List.of("STAFF Chunk " + player.getWorld().getName() + ":-1:1: depletion 1.00, freshness 50%"),
+        said(player));
 
     commands.onCommand(player, null, "gathering", new String[] {"adminmode"});
     assertTrue(AdminModeService.get().isEnabled(player));
     commands.onCommand(player, null, "gathering", new String[] {"adminmode"});
     assertFalse(AdminModeService.get().isEnabled(player));
+    assertEquals(List.of("STAFF Admin mode enabled.", "STAFF Admin mode disabled."), said(player));
     for (String state : List.of("on", "enable", "true")) {
       commands.onCommand(player, null, "gathering", new String[] {"adminmode", state});
       assertTrue(AdminModeService.get().isEnabled(player));
@@ -327,7 +345,9 @@ class ManagerTest extends GatheringTestSupport {
       commands.onCommand(player, null, "gathering", new String[] {"adminmode", state});
       assertFalse(AdminModeService.get().isEnabled(player));
     }
+    said(player);
     commands.onCommand(player, null, "gathering", new String[] {"adminmode", "bad"});
+    assertEquals(List.of("USAGE Usage: /gathering adminmode <on|off>"), said(player));
     assertEquals(
         List.of("reload"), commands.onTabComplete(sender, null, "gathering", new String[] {"RE"}));
     assertEquals(
@@ -360,15 +380,24 @@ class ManagerTest extends GatheringTestSupport {
     Player player = server.addPlayer();
     player.setOp(true);
     commands.onCommand(player, null, "gathering", new String[] {"forcespawn"});
-    assertEquals("§cNo valid surface found nearby.", nextMessage(player, "§cNo valid"));
+    assertEquals(List.of("STAFF No valid surface found nearby."), said(player));
   }
 
-  static String nextMessage(Player player, String prefix) {
-    var mock = (org.mockbukkit.mockbukkit.entity.PlayerMock) player;
-    String message;
-    while ((message = mock.nextMessage()) != null) {
-      if (message.startsWith(prefix)) return message;
-    }
-    return null;
+  @Test
+  void reloadTellsStaffAboutMistakesInTheMessagesFile() throws Exception {
+    CommandSender sender = mock(CommandSender.class);
+    when(sender.hasPermission("gathering.admin")).thenReturn(true);
+    texts("mode: {gone: 'x'}");
+    new CommandManager().onCommand(sender, null, "gathering", new String[] {"reload"});
+    assertEquals(
+        List.of(
+            "STAFF Configs reloaded; active spots cleared.",
+            "STAFF messages.yml has 1 problem(s):",
+            "STAFF mode.gone: the plugin has no such text"),
+        said(sender));
+  }
+
+  static ArgumentMatcher<Component> plain(String text) {
+    return shown -> PlainTextComponentSerializer.plainText().serialize(shown).equals(text);
   }
 }

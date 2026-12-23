@@ -1,0 +1,101 @@
+# Every text Gathering shows to players and staff. Keys and placeholders in {braces} must stay.
+# A text set to "" is not shown. The names above gathered items are the items' own names and are not in here.
+
+# Gathering mode, /gather.
+mode:
+  # The boss bar while gathering, filled to the share of max Mental Points. {mp} = current Mental Points.
+  # Set it to "" for no bar. The type, channel and sound of this one do nothing.
+  status-bar:
+    type: progress
+    text: "Gathering<bar><val>{mp}</val> MP"
+  enter:
+    type: info
+    text: "You begin searching your surroundings carefully."
+  leave:
+    type: info
+    text: "You stop searching."
+  # Sent when the mode ends because no Mental Points are left.
+  out-of-focus:
+    type: info
+    text: "Your <warning>focus fades</warning>... You stop searching."
+  no-focus:
+    type: error
+    sound: none
+    text: "You are too unfocused to search."
+  # The next three are shown above the hotbar.
+  no-character:
+    type: denied
+    text: "<text>You need an <denied>active character</denied> to gather"
+  already-searching:
+    type: denied
+    text: "<text>You are <denied>already searching</denied>"
+  not-searching:
+    type: denied
+    text: "<text>You are <denied>not searching</denied>"
+  usage:
+    type: usage
+    text: "Usage: <accent>/{label} [on|off]"
+
+spot:
+  # Shown above the hotbar.
+  nothing:
+    type: denied
+    text: "<text><denied>Nothing to gather</denied> here"
+
+# Staff, /gathering.
+admin:
+  usage:
+    type: usage
+    text: "Usage: <accent>/gathering <reload|clearcache|status|forcespawn|adminmode|freshness>"
+  usage-mode:
+    type: usage
+    text: "Usage: <accent>/gathering adminmode <on|off>"
+  unknown-subcommand:
+    type: staff
+    text: "<error>Unknown subcommand."
+  reloaded:
+    type: staff
+    text: "Configs reloaded; active spots cleared."
+  # Mistakes in the server's messages.yml, one line each.
+  problems:
+    type: staff
+    text: "<warning>messages.yml has <val>{count}</val> problem(s):"
+  problem:
+    type: staff
+    text: "<muted>{problem}"
+  cache-cleared:
+    type: staff
+    text: "Reset chunk depletion for world <val>{world}</val>."
+  cache-cleared-everywhere:
+    type: staff
+    text: "Reset chunk depletion for all worlds."
+  status:
+    type: list
+    text: "<header>Gathering status"
+  status-spots:
+    type: list
+    text: "<bullet>Active spots: <val>{count}"
+  status-players:
+    type: list
+    text: "<bullet>Players gathering: <val>{count}"
+  status-chunks:
+    type: list
+    text: "<bullet>Tracked chunks: <val>{count}</val> (below 50% freshness: <val>{worked}</val>)"
+  unknown-spot-type:
+    type: staff
+    text: "<error>Unknown spot type: <val>{id}"
+  no-surface:
+    type: staff
+    text: "<error>No valid surface found nearby."
+  spawned:
+    type: staff
+    text: "Spawned <val>{id}</val> at <val>{place}</val>."
+  freshness:
+    type: staff
+    text: "Chunk <val>{chunk}</val>: depletion <val>{depletion}</val>, freshness <val>{freshness}%"
+  mode-enabled:
+    type: staff
+    text: "Admin mode <success>enabled</success>."
+  mode-disabled:
+    type: staff
+    text: "Admin mode <error>disabled</error>."

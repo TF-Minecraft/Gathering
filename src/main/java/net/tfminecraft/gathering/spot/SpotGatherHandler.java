@@ -15,6 +15,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 import net.tfminecraft.gathering.Gathering;
+import net.tfminecraft.gathering.Texts;
 import net.tfminecraft.gathering.loader.CategoryLoader;
 import net.tfminecraft.gathering.loader.SpotTypeLoader;
 import net.tfminecraft.gathering.loot.DropCategory;
@@ -45,7 +46,7 @@ public final class SpotGatherHandler implements Listener {
 
         List<ItemStack> rewards = rollRewards(spot);
         if (rewards == null) {
-            event.getPlayer().sendMessage("§cNothing to gather here.");
+            Texts.send(player, "spot.nothing");
             return;
         }
 

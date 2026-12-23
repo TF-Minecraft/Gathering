@@ -12,15 +12,7 @@ worlds:
 mode:
   drain-amount: 1
   drain-interval-seconds: 90
-  # Boss bar shown while gathering, filled to the share of max Mental Points.
-  # {mp} = current Mental Points. Empty to disable.
-  status-bar: '&7Gathering &8· &e{mp} MP'
-  messages:
-    enter: '&7You begin searching your surroundings carefully.'
-    leave: '&7You stop searching.'
-    out-of-focus: '&7Your focus fades; you stop searching.'
-    no-focus: '&cYou are too unfocused to search.'
-    no-character: '&cYou need an active character to gather.'
+  # The texts, including the boss bar, are in messages.yml.
 
 # Every interval-seconds, each gatherer may get one spot between min-radius and max-radius
 # blocks away, within max-vertical blocks of their height, in an already-loaded chunk.
